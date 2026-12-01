@@ -1,0 +1,4 @@
+-- AdmissionFlow AI
+-- Database schema documentation
+-- Actual table definitions will be added after
+-- verifying the Supabase database structure.
