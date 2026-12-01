@@ -1,0 +1,30 @@
+
+# AdmissionFlow AI — Features
+
+## 1. Student Enquiry Processing
+Receives student enquiry submissions through the configured n8n form trigger.
+
+## 2. AI-Powered Processing
+Uses OpenAI to process enquiry information and generate relevant communication.
+
+## 3. Lead Management
+Stores student lead information in Supabase, backed by PostgreSQL.
+
+## 4. Google Sheets Integration
+Maintains a spreadsheet-based lead tracking record.
+
+## 5. Automated Follow-ups
+Creates follow-up records in Supabase for lead management.
+
+## 6. Follow-up Status Management
+Updates follow-up status after the email-sending step.
+
+## 7. Error Notifications
+Uses a separate n8n error workflow to send failure notifications.
+
+## 8. Planned Improvements
+- Duplicate enquiry prevention
+- Multi-institute support
+- Advanced retries and error recovery
+- Database security review
+- Production testing and deployment
