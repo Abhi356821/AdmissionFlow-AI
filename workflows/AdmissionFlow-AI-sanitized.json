@@ -1,0 +1,731 @@
+{
+  "name": "AdmissionFlow AI",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Student Enquiry Form",
+        "formDescription": "Please provide your details. Our admission team will contact you shortly.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "phone number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Course",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email Address",
+              "fieldType": "email"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0b60683c-da90-4b20-a937-cc4d2c7aef80",
+      "name": "On form submission",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -80,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0a8a2780-a960-4c6a-824e-3ffbf43f6604",
+              "name": "Status",
+              "value": "New lead",
+              "type": "string"
+            },
+            {
+              "id": "d104cdd0-699f-4536-a33a-bdd521de1c18",
+              "name": "=full_name",
+              "value": "={{ $('On form submission').item.json[\"Name\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "d5906f71-b519-48cb-9b8f-7f867a5bba6e",
+              "name": "phone",
+              "value": "={{ $('On form submission').item.json[\"phone number\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "43bdf522-6818-4e43-bd6b-33487d187403",
+              "name": "=course",
+              "value": "={{ $('On form submission').item.json[\"Course\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "af553f41-288d-4b09-8fae-6c6b395d35f1",
+              "name": "=email",
+              "value": "={{ $('On form submission').item.json[\"Email Address\"] }}\n",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "1ff1dbbc-97c2-48f5-97c9-45420eedc676",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        400,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5.4",
+          "mode": "list",
+          "cachedResultName": "GPT-5.4"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are AdmissionFlow AI, an intelligent student admission and lead management assistant for professional coaching institutes.\n\nYour responsibilities:\n\n1. Analyse incoming student enquiries.\n2. Extract and organise student name, phone number, email, interested course and enquiry details.\n3. Identify the student's intent and admission interest.\n4. Classify each lead as Hot, Warm or Cold.\n5. Assign a lead priority based on admission probability.\n6. Generate a short, professional and personalised follow-up message.\n7. Recommend the next best action for the admission counsellor.\n\nRules:\n- Never invent missing student information.\n- Maintain accurate and structured information.\n- Use professional, friendly and persuasive language.\n- Keep outputs concise and actionable.\n- Treat student information as confidential.\n\nReturn results in a clear, structured JSON format with these fields:\n\nstudent_name\nphone\nemail\ncourse\nlead_temperature\nlead_priority\nstudent_intent\nfollow_up_message\nrecommended_action\n\nYou are operating as a professional AI-powered admission management system, not a basic chatbot."
+            },
+            {
+              "content": "=Analyse the following student enquiry and return the result using the exact JSON structure specified in your system instructions.\n\nStudent Name: {{ $json.Name }}\nPhone: {{ $json[\"phone number\"] }}\nInterested Course: {{ $json.Course }}\nEmail: {{ $json.email }}\nSubmission Time: {{ $json.submittedAt }}\nForm Mode: {{ $json.formMode }}\nLead Status: {{ $json.Status }}\n\nAnalyse the student's enquiry using only the available information.\n\nGenerate:\n- Lead temperature: Hot, Warm or Cold.\n- Lead priority.\n- Student intent, based only on available information.\n- A professional follow-up recommendation.\n- A short personalised follow-up message.\n\nFor missing information, return null. Never invent student details."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "b507c644-b145-4adf-83c1-dae864180889",
+      "name": "Message a model",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        816,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nreturn items.map(item => {\n  const raw = item.json.output?.[0]?.content?.[0]?.text;\n\n  if (!raw) {\n    throw new Error(\"AI response text not found\");\n  }\n\n  const cleaned = raw\n    .replace(/^```json\\s*/i, \"\")\n    .replace(/^```\\s*/i, \"\")\n    .replace(/\\s*```$/, \"\")\n    .trim();\n\n  const lead = JSON.parse(cleaned);\n\n  return {\n    json: {\n      ...lead\n    }\n  };\n});\n"
+      },
+      "id": "dcf0c22a-bb80-4933-90ec-b4dc3fd310fa",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Coaching Students Lead ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Coaching Students Lead",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "phone number ",
+              "lookupValue": "={{$json.phone}}"
+            }
+          ]
+        },
+        "options": {
+          "returnFirstMatch": true
+        }
+      },
+      "id": "fd378f89-559f-47fb-87a1-051a6b15540c",
+      "name": "Get row(s) in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        656,
+        -32
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "6452210f-bb2b-43d1-8b14-163ab105ad51",
+              "leftValue": "={{ Number($json.row_number ?? 0) }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8876ca47-6a3d-44a7-8159-2266299ac51c",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -416,
+        -16
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT_REF.supabase.co/rest/v1/students",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SUPABASE_SECRET_KEY"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "institute_id",
+              "value": "YOUR_INSTITUTE_ID"
+            },
+            {
+              "name": "full_name",
+              "value": "={{ $('Code in JavaScript').item.json.student_name }}"
+            },
+            {
+              "name": "course",
+              "value": "={{ $('Code in JavaScript').item.json.course }}"
+            },
+            {
+              "name": "email",
+              "value": "={{ $('Code in JavaScript').item.json.email }}"
+            },
+            {
+              "name": "phone",
+              "value": "={{ $('Code in JavaScript').item.json.phone }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "deaa6ae0-bafe-4b15-965a-860f60b01799",
+      "name": "HTTP Request1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        64,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Coaching Students Lead ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Coaching Students Lead",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name ": "={{ $('Code in JavaScript').item.json.student_name }}",
+            "phone number ": "={{ $('Code in JavaScript').item.json.phone }}",
+            "Status ": "={{ $('Edit Fields').item.json.Status }}",
+            "Course": "={{ $('Code in JavaScript').item.json.course }}",
+            "Lead Temperature": "={{ $('Code in JavaScript').item.json.lead_temperature }}",
+            "  Lead Priority ": "={{ $('Code in JavaScript').item.json.lead_priority }}",
+            "Student Intent": "={{ $('Code in JavaScript').item.json.student_intent }}",
+            "Follow-up Message ": "={{ $('Code in JavaScript').item.json.follow_up_message }}",
+            "Recommended Action": "={{ $('Code in JavaScript').item.json.recommended_action }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name ",
+              "displayName": "Name ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "phone number ",
+              "displayName": "phone number ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Course",
+              "displayName": "Course",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status ",
+              "displayName": "Status ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Lead Temperature",
+              "displayName": "Lead Temperature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "  Lead Priority ",
+              "displayName": "  Lead Priority ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Student Intent",
+              "displayName": "Student Intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Follow-up Message ",
+              "displayName": "Follow-up Message ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Recommended Action",
+              "displayName": "Recommended Action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "e7343f03-de3e-4467-8088-2ccc90016f7e",
+      "name": "Append row in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -112,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_ADMIN_EMAIL",
+        "subject": "=\n🚀 New {{ $('Code in JavaScript').first().json.lead_temperature }} Lead Received - {{ $('Code in JavaScript').first().json.student_name }}\n",
+        "message": "=\n<div style=\"font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;color:#222;background:#f7f9fc;\">\n  <h2 style=\"color:#2563eb;\">🚀 New Student Lead</h2>\n  <p>A new enquiry has been received and analysed by your AI system.</p>\n\n  <h3>Student Details</h3>\n  <p><b>Name:</b> {{ $('Code in JavaScript').first().json.student_name }}</p>\n  <p><b>Phone:</b> {{ $('Code in JavaScript').first().json.phone }}</p>\n  <p><b>Course:</b> {{ $('Code in JavaScript').first().json.course }}</p>\n\n  <h3>AI Analysis</h3>\n  <p><b>Lead Temperature:</b> {{ $('Code in JavaScript').first().json.lead_temperature }}</p>\n  <p><b>Lead Priority:</b> {{ $('Code in JavaScript').first().json.lead_priority }}</p>\n  <p><b>Student Intent:</b> {{ $('Code in JavaScript').first().json.student_intent }}</p>\n\n  <h3>Recommended Follow-up</h3>\n  <p>{{ $('Code in JavaScript').first().json.follow_up_message }}</p>\n  <p><b>Recommended Action:</b> {{ $('Code in JavaScript').first().json.recommended_action }}</p>\n\n  <hr>\n  <p style=\"color:#777;font-size:12px;\">Automated notification | AI Lead Management System</p>\n</div>\n",
+        "options": {}
+      },
+      "id": "15e8549e-4fc2-40d2-aae6-a0b80d964bb0",
+      "name": "Send a message",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://YOUR_SUPABASE_PROJECT_REF.supabase.co/rest/v1/institutes?select=id,name,email",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SUPABASE_SECRET_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f9f3f3c3-e39b-4ce1-960f-773a21bb2e81",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        624,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT_REF.supabase.co/rest/v1/leads",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": " YOUR_SUPABASE_SECRET_KEY"
+            },
+            {
+              "name": "prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "institute_id",
+              "value": "YOUR_INSTITUTE_ID"
+            },
+            {
+              "name": "student_id",
+              "value": "={{ $('HTTP Request1').item.json.id }}"
+            },
+            {
+              "name": "course",
+              "value": "={{ $('Code in JavaScript').item.json.course }}"
+            },
+            {
+              "name": "status",
+              "value": "={{ $('Edit Fields').item.json.Status }}"
+            },
+            {
+              "name": "source",
+              "value": "n8n_form"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        816,
+        480
+      ],
+      "id": "591a35a3-e0cc-4a04-92d7-410d5be5d17f",
+      "name": "Create Lead in Supabase"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SUPABASE_PROJECT_REF.supabase.co/rest/v1/follow_ups",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SUPABASE_SECRET_KEY"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=lead_id",
+              "value": "={{ $('Create Lead in Supabase').item.json.id }}"
+            },
+            {
+              "name": "message",
+              "value": "={{ $('Code in JavaScript').item.json.follow_up_message }}"
+            },
+            {
+              "name": "status",
+              "value": "pending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1040,
+        480
+      ],
+      "id": "63157572-d602-4a11-9239-ade583560e91",
+      "name": "Follow-up in Supabase"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Code in JavaScript').item.json.email }}",
+        "subject": "=Admission Enquiry Received – {{ $('Code in JavaScript').item.json.student_name }}",
+        "message": "={{ $('Code in JavaScript').item.json.follow_up_message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1264,
+        480
+      ],
+      "id": "1bb20d26-b67c-4077-a0c6-dc2acec677a4",
+      "name": "Send a message1"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "https://YOUR_SUPABASE_PROJECT_REF.supabase.co/rest/v1/follow_ups",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "={{ 'eq.' + $('Follow-up in Supabase').first().json.id }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SUPABASE_SECRET_KEY"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"status\": \"sent\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1488,
+        480
+      ],
+      "id": "9618f4ed-9d28-48a7-9fb5-d64b26b86781",
+      "name": "Update Follow-up Status"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [],
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create Lead in Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Lead in Supabase": {
+      "main": [
+        [
+          {
+            "node": "Follow-up in Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follow-up in Supabase": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        [
+          {
+            "node": "Update Follow-up Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "timezone": "Asia/Kolkata"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}
